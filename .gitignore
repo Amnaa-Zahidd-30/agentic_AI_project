@@ -1,0 +1,46 @@
+# Environment and secrets
+
+.env
+.env.*
+!.env.example
+
+# Python virtual environments
+
+venv/
+.venv/
+env/
+
+
+# Python cache and compiled files
+
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Testing
+
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Sentinel application data
+
+data/
+data_demo/
+
+# SQLite databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Audit logs
+*.jsonl
+
+# IDE and editor files
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
