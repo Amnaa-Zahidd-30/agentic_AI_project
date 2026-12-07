@@ -1,0 +1,689 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sentinel — Financial Assistant</title>
+<style>
+:root{
+  --bg:#f7f1e3;--panel:#fffdf6;--fg:#1d1b16;--mut:#5b5649;--line:#e3d8c0;--soft:#f1e8d3;--ink:#1d1b16;
+  --acc:#1f2a44;--acc-fg:#fffdf6;--acc-soft:#e4e8f3;--gold:#c8871a;
+  --ok:#146c43;--ok-soft:#dcf1e4;--warn:#8f5200;--warn-soft:#fcebc8;--bad:#b3261e;--bad-soft:#fbe1dd;
+  --shadow:0 2px 0 var(--line);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-weight:500}
+h1,h2,h3,p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:1180px;margin:0 auto;padding:0 18px 64px}
+.top{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:3px solid var(--ink)}
+.top .in{max-width:1180px;margin:0 auto;padding:12px 18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:22px;letter-spacing:-.02em}
+.logo{width:34px;height:34px;border-radius:10px;background:var(--ink);display:grid;place-items:center}
+.logo svg{width:19px;height:19px;stroke:var(--bg)}
+.spacer{flex:1}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:var(--soft);font-size:13.5px;color:var(--mut);font-weight:700}
+.chip b{color:var(--fg);font-weight:800}
+.chip.demo{background:var(--warn-soft);color:var(--warn);font-weight:800;border:2px solid var(--warn)}
+.btn{border:2px solid var(--ink);background:var(--panel);padding:8px 16px;border-radius:10px;font-weight:800;font-size:14.5px;min-height:42px}
+.btn:hover{background:var(--soft)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,.sym:focus-visible,.tab:focus-visible,.attn button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn.pri{background:var(--acc);color:var(--acc-fg)}
+.btn.pri:hover{filter:brightness(1.2)}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.sm{padding:4px 12px;min-height:34px;font-size:13.5px}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn.danger.solid{background:var(--bad);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+input[type=text],input[type=password],input[type=date],input[type=number],select,input:not([type]){border:2px solid var(--line);background:#fff;padding:9px 12px;border-radius:10px;min-height:44px;width:100%;font-weight:600}
+input:focus,select:focus{border-color:var(--ink)}
+.tabs{max-width:1180px;margin:0 auto;padding:0 18px;display:flex;gap:2px;overflow-x:auto}
+.tab{border:0;background:none;padding:11px 15px;font-weight:800;font-size:15px;color:var(--mut);border-bottom:4px solid transparent;white-space:nowrap}
+.tab:hover{color:var(--fg)}
+.tab[aria-selected=true]{color:var(--fg);border-bottom-color:var(--gold)}
+
+#login{min-height:100vh;display:grid;place-items:center;padding:16px}
+.login-card{width:100%;max-width:430px;background:var(--panel);border:3px solid var(--ink);border-radius:18px;padding:30px;box-shadow:6px 6px 0 var(--ink)}
+.login-card .brand{justify-content:center;margin-bottom:6px;font-size:30px}
+.login-card .sub{text-align:center;color:var(--mut);margin-bottom:22px;font-weight:700}
+.login-card label{display:block;font-size:14px;font-weight:800;margin:14px 0 6px}
+.login-card .btn{width:100%;margin-top:20px}
+.err{color:var(--bad);font-size:14px;font-weight:700;min-height:20px;margin-top:10px;text-align:center}
+.roles{margin-top:18px;padding-top:16px;border-top:2px solid var(--line);font-size:13.5px;color:var(--mut);display:grid;gap:5px}
+.roles b{color:var(--fg);font-weight:800}
+
+.banner{margin:16px 0 0;padding:12px 16px;border-radius:12px;background:var(--warn-soft);color:var(--warn);font-weight:700;border:2px solid var(--warn)}
+.attn{display:grid;gap:8px;margin:16px 0 0}
+.attn button{display:flex;align-items:center;gap:10px;text-align:left;border:2px solid;border-radius:12px;padding:10px 14px;font-weight:800;font-size:14.5px;background:var(--panel)}
+.attn .bad{border-color:var(--bad);background:var(--bad-soft);color:var(--bad)}
+.attn .warn{border-color:var(--warn);background:var(--warn-soft);color:var(--warn)}
+.attn .info{border-color:var(--acc);background:var(--acc-soft);color:var(--acc)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:16px 0}
+.stat{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:var(--shadow)}
+.stat .k{font-size:12.5px;color:var(--mut);font-weight:800;text-transform:uppercase;letter-spacing:.06em}
+.stat .v{font-size:28px;font-weight:900;margin-top:4px;letter-spacing:-.02em;line-height:1.15}
+.stat .d{font-size:13.5px;color:var(--mut);margin-top:3px;font-weight:600}
+.stat.on{border-color:var(--bad);background:var(--bad-soft)}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:8px;background:var(--ok)}
+.dot.bad{background:var(--bad)}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
+
+.flow{display:flex;gap:0;margin:6px 0;overflow-x:auto;padding-bottom:4px}
+.step{flex:1 0 140px;padding:12px 14px;background:var(--panel);border:2px solid var(--line);border-right:0;font-size:13.5px;line-height:1.35}
+.step:first-child{border-radius:14px 0 0 14px}.step:last-child{border-radius:0 14px 14px 0;border-right:2px solid var(--line)}
+.step b{display:block;font-size:14.5px;font-weight:900;margin-bottom:3px}.step span{color:var(--mut);font-weight:600}
+.step.human{background:var(--acc);color:var(--acc-fg);border-color:var(--acc)}.step.human span{color:#d5daea}
+.step .n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--soft);font-size:12px;font-weight:900;margin-right:7px;color:var(--fg)}
+.step.human .n{background:var(--gold);color:var(--ink)}
+
+.panel{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:22px;margin:16px 0;box-shadow:var(--shadow)}
+.panel>.hd{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.panel h2{font-size:22px;font-weight:900;letter-spacing:-.02em}
+.panel h3{font-size:16px;font-weight:900}
+.panel .hint{color:var(--mut);font-size:14.5px;font-weight:600}
+.empty{color:var(--mut);padding:16px;background:var(--soft);border-radius:12px;text-align:center;font-weight:700}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.cols2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.how{background:var(--soft);border-radius:14px;padding:16px}
+.how b{display:block;margin-bottom:5px;font-weight:900;font-size:16px}.how span{color:var(--mut);font-size:14.5px;font-weight:600}
+.next{margin:0;padding-left:22px;display:grid;gap:8px;font-weight:700}
+.go{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.callout{background:var(--acc-soft);border-left:6px solid var(--acc);padding:14px 16px;border-radius:10px;font-weight:700;font-size:15px}
+.callout.warn{background:var(--warn-soft);border-color:var(--warn);color:var(--warn)}
+
+.syms{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.sym{border:2px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 16px;font-weight:800;font-size:14.5px;min-height:38px}
+.sym[aria-pressed=true]{background:var(--acc);color:var(--acc-fg);border-color:var(--acc)}
+.runrow{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.busy{color:var(--mut);font-size:14.5px;font-weight:700;display:flex;align-items:center;gap:8px}
+.spin{width:18px;height:18px;border:3px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+
+.badge{display:inline-block;padding:3px 11px;border-radius:999px;font-size:12.5px;font-weight:800;white-space:nowrap}
+.b-ok{background:var(--ok-soft);color:var(--ok)}.b-warn{background:var(--warn-soft);color:var(--warn)}
+.b-bad{background:var(--bad-soft);color:var(--bad)}.b-info{background:var(--acc-soft);color:var(--acc)}.b-mut{background:var(--soft);color:var(--mut)}
+.tbl{width:100%;border-collapse:collapse;font-size:14.5px}
+.tbl th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);padding:9px 11px;border-bottom:2px solid var(--ink);white-space:nowrap;font-weight:900}
+.tbl td{padding:11px;border-bottom:1px solid var(--line);vertical-align:top;font-weight:600}
+.tbl td b{font-weight:800}
+.tbl tr:last-child td{border-bottom:0}
+.scroll{overflow-x:auto}.num{font-variant-numeric:tabular-nums}
+
+.prop{border:2px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px;background:var(--panel)}
+.prop .h{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.prop .sy{font-size:28px;font-weight:900;letter-spacing:-.03em}
+.prop .what{font-size:16px;font-weight:800}.prop .by{color:var(--mut);font-size:13.5px;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.cell{background:var(--soft);border-radius:12px;padding:11px 13px}
+.cell .k{font-size:12px;color:var(--mut);font-weight:800;text-transform:uppercase;letter-spacing:.04em}.cell .v{font-weight:900;font-size:19px;margin-top:2px}.cell .s{font-size:12.5px;color:var(--mut);font-weight:600}
+.why{font-size:14.5px;margin:10px 0;font-weight:600}
+.checks{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 14px}
+.act{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.act input{flex:1 1 200px;width:auto}
+.note{font-size:13.5px;color:var(--mut);font-weight:600}
+details.more{font-size:13.5px;margin-top:8px;color:var(--mut)}details.more summary{cursor:pointer;font-weight:800}
+pre{margin:6px 0 0;white-space:pre-wrap;word-break:break-word;background:var(--soft);padding:10px;border-radius:10px;font-size:12px;color:var(--fg);max-height:220px;overflow:auto}
+
+.mk{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:7px}
+.card .row1{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.card .sy{font-size:22px;font-weight:900}
+.card .px{margin-left:auto;font-size:22px;font-weight:900}
+.card .meta{font-size:13px;color:var(--mut);font-weight:600}
+.card svg{width:100%;height:60px;display:block}
+.card .view{font-size:14px;font-weight:700}
+.mkbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.mkbar input{width:160px}
+
+.chat{display:flex;flex-direction:column;height:min(62vh,580px)}
+.msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:4px 2px 12px}
+.m{max-width:85%;padding:11px 15px;border-radius:16px;white-space:pre-wrap;word-break:break-word;font-size:15px;font-weight:600}
+.m.u{align-self:flex-end;background:var(--acc);color:var(--acc-fg);border-bottom-right-radius:4px}
+.m.a{align-self:flex-start;background:var(--soft);border-bottom-left-radius:4px}
+.m .tl{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:12.5px;color:var(--mut);align-items:center}
+.sug{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.sug .sym{font-weight:700;font-size:14px;min-height:34px;padding:4px 13px}
+.cin{display:flex;gap:8px}
+
+/* agents */
+.ag{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:16px}
+.agc{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.agc.EXPIRED,.agc.SUSPENDED{border-color:var(--bad)}.agc.EXPIRING_SOON{border-color:var(--gold)}
+.agc .t{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.agc .nm{font-size:21px;font-weight:900;letter-spacing:-.02em}
+.agc .pu{font-weight:700;font-size:15px}
+.kv{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.kv .cell .v{font-size:16px}
+.bar{height:10px;border-radius:99px;background:var(--soft);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--ok)}
+.bar.warn i{background:var(--gold)}.bar.bad i{background:var(--bad)}
+.lbl{font-size:12px;color:var(--mut);font-weight:900;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:6px 0 14px}
+.big .cell{padding:16px}.big .cell .v{font-size:30px;letter-spacing:-.02em}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}
+.rules div{background:var(--soft);border-radius:12px;padding:11px 14px;font-size:14.5px;font-weight:600}.rules b{display:block;font-weight:900}
+.frm{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;align-items:end}
+.frm label{font-size:12.5px;font-weight:900;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);display:block;margin-bottom:4px}
+.verdict{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}
+.verdict .vb{font-size:20px;padding:8px 18px}
+
+.audit-row{cursor:pointer}.audit-row:hover td{background:var(--soft)}
+.time{color:var(--mut);white-space:nowrap;font-size:13.5px}
+.tgl{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);font-weight:700}
+.tgl input{width:auto;min-height:0}
+
+.modal{position:fixed;inset:0;background:rgba(29,27,22,.6);display:none;place-items:center;padding:16px;z-index:20}
+.modal.show{display:grid}
+.modal .box{background:var(--panel);border-radius:18px;padding:24px;width:100%;max-width:450px;border:3px solid var(--ink)}
+.modal h3{font-size:20px;font-weight:900;margin-bottom:6px}.modal p{color:var(--mut);font-size:15px;margin-bottom:14px;font-weight:600}
+.modal input{margin-bottom:8px}
+.modal .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+#toasts{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:grid;gap:8px;z-index:30;width:min(92vw,440px)}
+.toast{background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;font-size:14.5px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.toast.bad{background:var(--bad);color:#fff}.toast.ok{background:var(--ok);color:#fff}
+@media(max-width:900px){.cols,.cols2{grid-template-columns:1fr}.ag{grid-template-columns:1fr}}
+@media(max-width:520px){.stat .v{font-size:23px}.panel{padding:16px}.m{max-width:94%}.kv{grid-template-columns:1fr}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<section id="login">
+  <form class="login-card" id="lf">
+    <div class="brand"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></span>Sentinel</div>
+    <p class="sub">Governed AI financial assistant · paper trading only</p>
+    <label for="u">Username</label><input id="u" name="username" autocomplete="username" required>
+    <label for="p">Password</label><input id="p" name="password" type="password" autocomplete="current-password" required>
+    <button class="btn pri" id="lb" type="submit">Sign in</button>
+    <div class="err" id="msg" role="alert"></div>
+    <div class="roles">
+      <div><b>operator</b> asks the assistant and runs the AI analysis</div>
+      <div><b>approver</b> approves or rejects trades, closes positions</div>
+      <div><b>admin</b> can do both and use the kill switch</div>
+    </div>
+  </form>
+</section>
+
+<div id="app" hidden>
+  <header class="top">
+    <div class="in">
+      <div class="brand"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></span>Sentinel</div>
+      <span class="chip">Paper trading — no real money</span>
+      <span class="chip demo" id="demochip" hidden>DEMO DATA</span>
+      <span class="spacer"></span>
+      <span class="chip" id="who"></span>
+      <button class="btn" id="rf">Refresh</button>
+      <button class="btn danger" id="ks" hidden>Kill switch</button>
+      <button class="btn" id="lo">Sign out</button>
+    </div>
+    <nav class="tabs" role="tablist" id="tabs">
+      <button class="tab" role="tab" data-t="overview">Overview</button>
+      <button class="tab" role="tab" data-t="assistant">Assistant</button>
+      <button class="tab" role="tab" data-t="market">Market</button>
+      <button class="tab" role="tab" data-t="trade">Trade</button>
+      <button class="tab" role="tab" data-t="portfolio">Portfolio</button>
+      <button class="tab" role="tab" data-t="agents">Agents</button>
+      <button class="tab" role="tab" data-t="safety">Safety &amp; liability</button>
+      <button class="tab" role="tab" data-t="health">Data health</button>
+      <button class="tab" role="tab" data-t="audit">Audit</button>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <div class="banner" id="banner" hidden>Demo mode: prices are simulated so the full trading flow works on any day. Switch to real data by starting the app normally (Yahoo Finance).</div>
+    <div class="attn" id="attn"></div>
+    <div class="stats" id="stats"></div>
+
+    <section id="t-overview" hidden>
+      <div class="flow" aria-label="How a trade is decided">
+        <div class="step"><b><span class="n">1</span>Market data</b><span>Fetched through MCP tools</span></div>
+        <div class="step"><b><span class="n">2</span>Prediction</b><span>Reads trend and momentum</span></div>
+        <div class="step"><b><span class="n">3</span>Chart vision</b><span>Double-checks the chart image</span></div>
+        <div class="step"><b><span class="n">4</span>Risk and rules</b><span>Sizes the trade, applies ethics rules</span></div>
+        <div class="step human"><b><span class="n">5</span>Human approval</b><span>A different person must approve</span></div>
+        <div class="step"><b><span class="n">6</span>Paper trade</b><span>Simulated order with stop-loss</span></div>
+      </div>
+      <div class="panel"><div class="hd"><h2>What to do next</h2><span class="hint" id="nexth"></span></div><ol class="next" id="next"></ol><div class="go" id="go"></div></div>
+      <div class="panel"><div class="hd"><h2>How this app is built to be safe</h2></div>
+        <div class="cols">
+          <div class="how"><b>Agents work under contracts</b><span>Each agent has an owner, an expiry date and limits on tools, time, cost and error rate. See the Agents tab.</span></div>
+          <div class="how"><b>Rules cap the loss, owners answer for failures</b><span>Position and daily loss limits, no shorting, no leverage, a kill switch. If something fails, the Safety tab shows who is responsible and who bears the loss.</span></div>
+          <div class="how"><b>Humans approve, everything is logged</b><span>No order exists without a second person approving. Every action is written to a hash-chained audit log that shows tampering.</span></div>
+        </div></div>
+    </section>
+
+    <section id="t-assistant" hidden>
+      <div class="panel"><div class="hd"><h2>Ask the assistant</h2><span class="hint" id="chatmode"></span></div>
+        <div class="chat">
+          <div class="msgs" id="msgs"></div>
+          <div class="sug" id="sug"></div>
+          <form class="cin" id="cf"><input id="ci" placeholder="Ask about a stock, your portfolio, or system safety…" maxlength="1000" autocomplete="off"><button class="btn pri" id="cb" type="submit">Send</button></form>
+        </div>
+        <p class="note" style="margin-top:10px">The assistant is read-only. It looks up data through the same checked MCP gateway as the other agents and can never place trades.</p>
+      </div>
+    </section>
+
+    <section id="t-market" hidden>
+      <div class="panel"><div class="hd"><h2>Market watch</h2><span class="hint">Latest prices from the data server, each with its date and source. A view is not advice.</span></div>
+        <div class="mkbar"><input id="mt" placeholder="Add ticker, e.g. KO" maxlength="5" aria-label="Add ticker"><button class="btn" id="madd">Add</button><button class="btn" id="mreset">Reset list</button></div>
+        <div class="mk" id="mk"></div></div>
+    </section>
+
+    <section id="t-trade" hidden>
+      <section class="panel" id="runp">
+        <div class="hd"><h2>1. Run analysis</h2><span class="hint">Pick up to 6 stocks. The AI agents study each one and may propose a trade.</span></div>
+        <div class="syms" id="syms"></div>
+        <div class="runrow"><button class="btn pri" id="run">Run agents</button><span class="busy" id="busy" hidden><span class="spin"></span><span id="busytxt"></span></span></div>
+        <div id="results" style="margin-top:14px"></div>
+      </section>
+      <section class="panel"><div class="hd"><h2>2. Trades waiting for a human</h2><span class="hint" id="proph"></span></div><div id="props"></div></section>
+      <section class="panel"><div class="hd"><h2>Recent decisions</h2></div><div id="hist" class="scroll"></div></section>
+    </section>
+
+    <section id="t-portfolio" hidden>
+      <div class="stats" id="pstats"></div>
+      <section class="panel"><div class="hd"><h2>Open positions</h2><span class="hint" id="pnote">Live prices. Stop-loss and take-profit are also checked automatically.</span></div><div id="pos" class="scroll"></div></section>
+      <section class="panel"><div class="hd"><h2>Closed trades</h2></div><div id="closed" class="scroll"></div></section>
+    </section>
+
+    <section id="t-agents" hidden>
+      <div class="panel"><div class="hd"><h2>Agent contracts</h2><span class="hint" id="agwin"></span></div>
+        <div class="callout">Every AI agent works under a written contract: what it is for, who owns it, which tools it may use, how long and how much it may run, how wrong its output may be, and the date its approval ends. The rules are enforced in code on every tool call, not just written down.</div>
+        <p class="note" style="margin-top:10px">If the market-data or market-insight agent expires or is suspended, price checks stop, including automatic stop-loss monitoring. Re-certify before the date shown.</p>
+      </div>
+      <div class="ag" id="ag"></div>
+    </section>
+
+    <section id="t-safety" hidden>
+      <div class="panel"><div class="hd"><h2>If something goes wrong, the most you can lose</h2><span class="hint" id="envmode"></span></div>
+        <div class="big" id="env"></div><div class="callout warn" id="envplain"></div></div>
+      <div class="panel"><div class="hd"><h2>Who is responsible when it fails</h2><span class="hint">Each type of failure has an owner, an accountable role and a named party who bears the loss.</span></div><div id="matrix" class="scroll"></div></div>
+      <div class="panel"><div class="hd"><h2>Incident register</h2><span class="hint">Failures and losses are recorded here and in the audit log. Open items need a person to review them.</span><span class="spacer"></span>
+        <label class="tgl"><input type="checkbox" id="incall"> Show resolved</label></div>
+        <div id="inc" class="scroll"></div>
+        <details class="more" style="margin-top:14px"><summary>Report an incident</summary>
+          <div class="frm" style="margin-top:10px">
+            <div><label for="ic">Type</label><select id="ic"></select></div>
+            <div><label for="is">Severity</label><select id="is"></select></div>
+            <div><label for="it">Short title</label><input id="it" maxlength="200"></div>
+            <div><label for="il">Loss in USD (optional)</label><input id="il" type="number" min="0" step="0.01" value="0"></div>
+            <div style="grid-column:1/-1"><label for="id">What happened</label><input id="id" maxlength="1000"></div>
+            <div><button class="btn pri" id="ir" type="button">Record incident</button></div>
+          </div></details></div>
+      <div class="cols2">
+        <div class="panel"><div class="hd"><h2>Loss by responsible party</h2></div><div id="attr" class="scroll"></div></div>
+        <div class="panel"><div class="hd"><h2>Severity levels</h2></div><div id="sev" class="scroll"></div></div>
+      </div>
+      <div class="panel"><div class="hd"><h2>Rules in force right now</h2><span class="hint">Read live from the active policy, so this list cannot drift from what is enforced.</span></div><div class="rules" id="rules"></div></div>
+      <div class="panel"><div class="hd"><h2>Industry practice this follows</h2></div><div class="rules" id="std"></div>
+        <p class="note" style="margin-top:10px">This is a design mapping to common practice, not a compliance certificate or legal advice. Paper trading only: no real money is at risk, and these rules define how a live deployment would assign loss.</p></div>
+    </section>
+
+    <section id="t-health" hidden>
+      <div class="panel"><div class="hd"><h2>Is the data real and current?</h2><span class="hint">One live round trip through the same checked gateway the agents use.</span></div>
+        <div class="runrow"><button class="btn pri" id="probe">Run live data check</button><span class="busy" id="pbusy" hidden><span class="spin"></span>Checking…</span></div>
+        <div id="probeout" style="margin-top:14px"></div></div>
+      <div class="panel"><div class="hd"><h2>MCP servers</h2><span class="hint" id="hnote"></span></div><div id="srv" class="scroll"></div></div>
+      <div class="panel"><div class="hd"><h2>Tool reliability</h2><span class="hint">Measured from recent real calls in the audit log.</span></div><div id="rel" class="scroll"></div></div>
+    </section>
+
+    <section id="t-audit" hidden>
+      <section class="panel">
+        <div class="hd"><h2>Audit trail</h2><span class="hint">Every action is recorded. Each entry is chained to the one before it, so edits are detectable.</span><span class="spacer"></span>
+          <label class="tgl"><input type="checkbox" id="allaud"> Show technical entries</label><button class="btn sm" id="vf">Verify chain</button></div>
+        <div id="audit" class="scroll"></div>
+      </section>
+    </section>
+  </main>
+</div>
+
+<div class="modal" id="km" role="dialog" aria-modal="true" aria-labelledby="kmt">
+  <div class="box"><h3 id="kmt"></h3><p id="kmp"></p><input id="kd" type="date" hidden aria-label="New expiry date"><input id="kr" placeholder="Reason (required, saved in the audit trail)" maxlength="500">
+    <div class="row"><button class="btn" id="kc">Cancel</button><button class="btn danger solid" id="ky">Confirm</button></div></div>
+</div>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined&&text!==null)e.textContent=text;if(cls)e.className=cls;return e};
+const NS="http://www.w3.org/2000/svg";
+let T=null,ROLE="",ME="",POLL=null,SEL=new Set(),BUSY=false,ALLOWED=[],TAB="overview",ST={},MKT=[],CHAT=[];
+const can={run:()=>ROLE==="operator"||ROLE==="admin",approve:()=>ROLE==="approver"||ROLE==="admin",kill:()=>ROLE==="admin"};
+const money=n=>n===null||n===undefined?"—":(n<0?"-$":"$")+Math.abs(Number(n)).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const signed=n=>n===null||n===undefined?"—":(n>=0?"+":"-")+"$"+Math.abs(Number(n)).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const pct=n=>n===null||n===undefined?"—":(n>=0?"+":"")+(n*100).toFixed(1)+"%";
+const sgn=n=>n>=0?"pos":"neg";
+const when=ts=>new Date(ts*1000).toLocaleString([],{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit"});
+function toast(msg,kind){const t=el("div",msg,"toast "+(kind||""));$("toasts").append(t);setTimeout(()=>t.remove(),kind==="bad"?6000:3500)}
+async function api(path,method="GET",body){
+  const r=await fetch(path,{method,headers:{"Content-Type":"application/json",...(T?{Authorization:"Bearer "+T}:{})},body:body?JSON.stringify(body):undefined});
+  const j=await r.json().catch(()=>({}));
+  if(r.status===401&&T){logout("Your session expired. Please sign in again.");throw new Error("expired")}
+  if(!r.ok)throw new Error(typeof j.detail==="string"?j.detail:Array.isArray(j.detail)?j.detail.map(d=>d.msg).join("; "):j.error||("Error "+r.status));
+  return j}
+
+$("lf").onsubmit=async ev=>{ev.preventDefault();$("msg").textContent="";$("lb").disabled=true;
+  try{const j=await api("/auth/login","POST",{username:$("u").value.trim(),password:$("p").value});T=j.token;ROLE=j.role;ME=$("u").value.trim();$("p").value="";start()}
+  catch(e){$("msg").textContent=e.message==="invalid credentials"?"Wrong username or password.":e.message}
+  $("lb").disabled=false};
+function logout(msg){T=null;ROLE="";ME="";CHAT=[];clearInterval(POLL);$("app").hidden=true;$("login").hidden=false;$("msg").textContent=msg||""}
+$("lo").onclick=()=>logout();
+
+async function start(){
+  $("login").hidden=true;$("app").hidden=false;
+  $("who").replaceChildren(el("b",ME),document.createTextNode(" · "+ROLE));
+  $("runp").hidden=!can.run();$("ks").hidden=!can.kill();
+  try{const pol=await api("/policy");ALLOWED=pol.allowed_symbols||[]}catch(e){ALLOWED=[]}
+  SEL=new Set(ALLOWED.slice(0,3));MKT=ALLOWED.slice(0,6);drawSyms();initChat();
+  await show("overview");
+  clearInterval(POLL);POLL=setInterval(()=>{if(T&&!BUSY)refresh()},15000)}
+
+const LOAD={overview:()=>{},assistant:()=>{},market:loadMarket,trade:loadTrade,portfolio:loadPortfolio,agents:loadAgents,safety:loadSafety,health:loadHealth,audit:drawAudit};
+async function show(name){TAB=name;
+  document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===name));
+  ["overview","assistant","market","trade","portfolio","agents","safety","health","audit"].forEach(t=>$("t-"+t).hidden=t!==name);
+  if(name==="overview")drawNext();
+  await refresh(true)}
+$("tabs").onclick=e=>{const b=e.target.closest(".tab");if(b)show(b.dataset.t)};
+async function refresh(force){await drawStats();if(TAB==="market"&&!force)return;await LOAD[TAB]()}
+$("rf").onclick=async()=>{await refresh(true);toast("Refreshed")};
+
+function statCard(k,v,d,cls,dot,vcls){const c=el("div",null,"stat "+(cls||""));c.append(el("div",k,"k"));
+  const vv=el("div",null,"v "+(vcls||""));if(dot)vv.append(el("span",null,"dot"+(dot==="bad"?" bad":"")));vv.append(document.createTextNode(v));c.append(vv,el("div",d,"d"));return c}
+async function drawStats(){try{
+  const s=await api("/status");ST=s;const ks=s.kill_switch;
+  $("stats").replaceChildren(
+    statCard("Kill switch",ks.engaged?"ENGAGED":"Off",ks.engaged?"All agents stopped: "+ks.reason:"Agents are allowed to work",ks.engaged?"on":"",ks.engaged?"bad":"ok"),
+    statCard("Loss budget left today",money(s.daily_budget_remaining),"Trading stops when it is used up"),
+    statCard("Profit / loss today",signed(s.realized_pnl_today),"Closed paper trades only","","",s.realized_pnl_today?sgn(s.realized_pnl_today):""),
+    statCard("Audit log",s.audit_chain_ok?"Intact":"TAMPERED",s.audit_chain_ok?"No entry has been altered":"An entry was changed or removed",s.audit_chain_ok?"":"on",s.audit_chain_ok?"ok":"bad"));
+  $("ks").textContent=ks.engaged?"Release kill switch":"Kill switch";$("ks").dataset.engaged=ks.engaged?"1":"";
+  $("demochip").hidden=$("banner").hidden=!s.demo;drawAttn(s.flags||{});
+  $("chatmode").textContent=s.assistant_mode==="claude"?"Powered by Claude with MCP tools":"Built-in assistant (add ANTHROPIC_API_KEY for Claude)";
+}catch(e){}}
+
+function drawAttn(f){const a=$("attn"),items=[];
+  if(f.contracts_expired)items.push(["bad",f.contracts_expired+" agent contract(s) EXPIRED. Those agents are blocked until an admin re-certifies them.","agents"]);
+  if(f.agents_suspended)items.push(["warn",f.agents_suspended+" agent(s) suspended by an admin.","agents"]);
+  if(f.contracts_expiring)items.push(["warn",f.contracts_expiring+" agent contract(s) expire within 30 days.","agents"]);
+  if(f.open_incidents)items.push(["info",f.open_incidents+" open incident(s) waiting for review.","safety"]);
+  a.replaceChildren(...items.map(([k,t,tab])=>{const b=el("button",t+"  →",k);b.type="button";b.onclick=()=>show(tab);return b}))}
+
+/* ---------- overview ---------- */
+function drawNext(){const steps={operator:["Ask the Assistant about a stock or check the Market tab.","Open Trade and click Run agents. The AI may propose a trade.","A different person (the approver) must approve it. You cannot approve your own request."],
+  approver:["Open Trade and review any trades waiting for you.","Read the cost, worst-case loss and the AI’s reasoning, then approve or reject.","Open Portfolio to see live profit and loss, or close a position."],
+  admin:["Ask the Assistant or browse Market.","Run agents in Trade. Approve trades requested by someone else (four-eyes rule).","Use the kill switch in an emergency, and verify the audit chain."],
+  viewer:["Browse Market and Portfolio.","Use the Assistant to ask questions.","Your role is read-only."]};
+  $("nexth").textContent="Signed in as "+ME+" ("+ROLE+")";$("next").replaceChildren(...(steps[ROLE]||steps.viewer).map(x=>el("li",x)));
+  const g=$("go");g.replaceChildren();[["assistant","Ask the assistant"],["market","Open Market"],["trade","Go to Trade"],["portfolio","See Portfolio"]].forEach(([t,l],i)=>{const b=el("button",l,"btn"+(i===0?" pri":""));b.onclick=()=>show(t);g.append(b)})}
+
+/* ---------- assistant ---------- */
+const SUGG=["How is NVDA doing?","Show my portfolio","Anything waiting for approval?","Is the system safe right now?","Analyze AAPL and MSFT"];
+function bubble(role,text,tools,mode){const m=el("div",null,"m "+(role==="user"?"u":"a"));m.append(document.createTextNode(text));
+  if(tools&&tools.length){const t=el("div",null,"tl");t.append(el("span","Used tools:"));tools.forEach(x=>t.append(el("span",x,"badge b-mut")));if(mode)t.append(el("span","· "+mode));m.append(t)}
+  $("msgs").append(m);$("msgs").scrollTop=$("msgs").scrollHeight;return m}
+function initChat(){$("msgs").replaceChildren();CHAT=[];
+  bubble("assistant","Hi "+ME+"! I can look up prices and a model view for any US stock, show your paper portfolio, list trades waiting for approval and explain system safety. I can’t place trades.");
+  const s=$("sug");s.replaceChildren();SUGG.forEach(q=>{const b=el("button",q,"sym");b.type="button";b.onclick=()=>ask(q);s.append(b)})}
+$("cf").onsubmit=ev=>{ev.preventDefault();const q=$("ci").value.trim();if(q){$("ci").value="";ask(q)}};
+async function ask(q){if($("cb").disabled)return;bubble("user",q);$("cb").disabled=true;
+  const th=bubble("assistant","Thinking…");
+  try{const r=await api("/chat","POST",{message:q,history:CHAT.slice(-8)});th.remove();bubble("assistant",r.reply,r.tools,r.mode);CHAT.push({role:"user",content:q},{role:"assistant",content:r.reply})}
+  catch(e){th.remove();bubble("assistant","Sorry, that failed: "+e.message)}
+  $("cb").disabled=false;$("ci").focus()}
+
+/* ---------- market ---------- */
+function spark(vals,up){const w=120,h=36,mn=Math.min(...vals),mx=Math.max(...vals),rg=(mx-mn)||1;
+  const pts=vals.map((v,i)=>(i/(vals.length-1)*w).toFixed(1)+","+(h-2-((v-mn)/rg)*(h-4)).toFixed(1)).join(" ");
+  const s=document.createElementNS(NS,"svg");s.setAttribute("viewBox","0 0 "+w+" "+h);s.setAttribute("preserveAspectRatio","none");s.setAttribute("role","img");s.setAttribute("aria-label","60 day price trend");
+  const pl=document.createElementNS(NS,"polyline");pl.setAttribute("points",pts);pl.setAttribute("fill","none");pl.setAttribute("stroke",up?"var(--ok)":"var(--bad)");pl.setAttribute("stroke-width","1.8");pl.setAttribute("vector-effect","non-scaling-stroke");s.append(pl);return s}
+async function loadMarket(){const box=$("mk");if(!box.children.length)box.replaceChildren(el("div","Loading prices…","empty"));
+  try{const r=await api("/insights?symbols="+MKT.join(","));box.replaceChildren();
+    r.forEach(i=>{const c=el("div",null,"card");
+      if(i.error){c.append(el("div",i.symbol,"sy"),el("div","Could not load: "+i.error,"meta"));box.append(c);return}
+      const r1=el("div",null,"row1");r1.append(el("span",i.symbol,"sy"),el("span",money(i.price),"px"));c.append(r1);
+      c.append(el("div","as of "+i.as_of+" · "+i.source+(i.tradable?"":" · outside trading universe"),"meta"));
+      const age=Math.floor((Date.now()-new Date(i.as_of+"T00:00:00").getTime())/864e5),fl=el("div",null,"tags");
+      if(i.source==="synthetic")fl.append(el("span","Simulated data","badge b-warn"));
+      if(age>5)fl.append(el("span","Stale: "+age+" days old","badge b-bad"));
+      if(fl.children.length)c.append(fl);
+      c.append(spark(i.spark,i.change_20d>=0));
+      const ch=el("div",null,"meta");ch.append(document.createTextNode("1 day "),el("b",pct(i.change_1d),sgn(i.change_1d)),document.createTextNode("  ·  20 days "),el("b",pct(i.change_20d),sgn(i.change_20d)));c.append(ch);
+      const v=i.view,vv=el("div",null,"view"),cls={BUY:"b-ok",SELL:"b-bad",HOLD:"b-mut"}[v.direction]||"b-mut";
+      vv.append(el("span","AI view: "+v.direction,"badge "+cls),document.createTextNode(" signal "+v.signal+" · confidence "+Math.round(v.confidence*100)+"%"));c.append(vv);
+      c.append(el("div",{BUY:"Would be proposed for human approval.",SELL:"Ignored: short selling is not allowed.",HOLD:"No clear edge, so no trade."}[v.direction]||v.rationale,"meta"));
+      if(can.run()&&i.tradable){const b=el("button","Send to trading pipeline","btn sm");b.onclick=()=>{SEL=new Set([i.symbol]);drawSyms();show("trade").then(runNow)};c.append(b)}
+      box.append(c)})}catch(e){box.replaceChildren(el("div","Could not load market data: "+e.message,"empty"))}}
+$("madd").onclick=()=>{const s=$("mt").value.trim().toUpperCase();if(!/^[A-Z]{1,5}$/.test(s)){toast("Enter a ticker of 1–5 letters","bad");return}
+  if(MKT.includes(s)){toast(s+" is already listed");return}if(MKT.length>=8){toast("Maximum 8 tickers","bad");return}MKT.push(s);$("mt").value="";$("mk").replaceChildren();loadMarket()};
+$("mreset").onclick=()=>{MKT=ALLOWED.slice(0,6);$("mk").replaceChildren();loadMarket()};
+
+/* ---------- trade ---------- */
+function drawSyms(){const box=$("syms");box.replaceChildren();
+  ALLOWED.forEach(s=>{const b=el("button",s,"sym");b.type="button";b.setAttribute("aria-pressed",SEL.has(s));
+    b.onclick=()=>{if(SEL.has(s))SEL.delete(s);else if(SEL.size<6)SEL.add(s);else toast("Maximum 6 stocks per run");drawSyms()};box.append(b)})}
+async function loadTrade(){await Promise.all([drawProps(),drawHist()])}
+async function drawProps(){try{
+  const ps=await api("/proposals?status=PENDING_HUMAN");const box=$("props");box.replaceChildren();
+  $("proph").textContent=can.approve()?"You decide. Nothing is traded until you approve.":"Read-only for your role. Someone with the approver role must decide.";
+  if(!ps.length){box.append(el("div","Nothing is waiting. Run an analysis above. If the agents find no good trade, this stays empty.","empty"));return}
+  ps.forEach(p=>box.append(propCard(p)))}catch(e){}}
+const RULE={E1_transparency:"Reasoning shown",E2_provenance:"Data source recorded",E3_no_short:"No short selling",E4_no_leverage:"No borrowed money",
+  E5_suitability:"Approved stock list",E6_reversibility:"Stop-loss attached",E7_human_oversight:"Human approval required",E8_concentration:"No duplicate position"};
+function propCard(p){
+  const pl=p.payload,d=pl.decision,x=d.exposure,pr=d.protections,c=el("div",null,"prop");
+  const h=el("div",null,"h");h.append(el("span",pl.symbol,"sy"),el("span","Buy "+pl.quantity+(pl.quantity===1?" share":" shares")+" at "+money(pl.price),"what"),
+    el("span","asked by "+p.requested_by+" · expires "+when(p.expires),"by"));c.append(h);
+  const g=el("div",null,"grid");
+  const cell=(k,v,s)=>{const q=el("div",null,"cell");q.append(el("div",k,"k"),el("div",v,"v"));if(s)q.append(el("div",s,"s"));g.append(q)};
+  cell("Total cost",money(x.notional),"simulated money");cell("Worst case loss",money(x.max_loss_stress),"if price gaps past the stop");
+  cell("Stop-loss",money(pr.stop_price),"auto-sell if price falls here");cell("Take-profit",money(pr.take_profit_price),"auto-sell if price rises here");
+  cell("AI confidence",Math.round(pl.confidence*100)+"%","unverified-claim risk "+Math.round(pl.hallucination_risk*100)+"%");
+  c.append(g,el("div","Why the AI suggests it: "+pl.rationale,"why"));
+  const ck=el("div",null,"checks");d.ethics.forEach(e=>{const nm=RULE[e.rule]||e.rule;ck.append(el("span",(e.pass?"✓ ":"✗ ")+nm+(e.pass?"":": "+e.note),"badge "+(e.pass?"b-ok":"b-bad")))});c.append(ck);
+  if(can.approve()){
+    const self=p.requested_by===ME,a=el("div",null,"act"),n=el("input");n.placeholder="Optional note for the audit trail";n.maxLength=500;n.setAttribute("aria-label","Note");
+    const ok=el("button","Approve and place paper order","btn ok"),no=el("button","Reject","btn danger");
+    ok.disabled=self;ok.onclick=()=>decide(p.id,"approve",n.value,ok,no);no.onclick=()=>decide(p.id,"reject",n.value,ok,no);
+    a.append(n,ok,no);c.append(a);
+    if(self)c.append(el("div","You started this analysis, so a different approver must approve it (four-eyes rule). You can still reject.","note"))}
+  const m=el("details",null,"more");m.append(el("summary","Technical details"),el("pre",JSON.stringify(pl,null,2)));c.append(m);return c}
+async function decide(id,what,note,b1,b2){b1.disabled=b2.disabled=true;
+  try{const r=await api("/proposals/"+id+"/"+what,"POST",{note});toast(what==="approve"?"Approved. Paper order placed for "+r.symbol+" ("+r.qty+" shares).":"Rejected. No trade made.","ok")}
+  catch(e){toast(e.message,"bad")}
+  refresh(true)}
+
+const STAT={EXECUTED:["Executed (paper)","b-ok"],PENDING_HUMAN:["Waiting for approval","b-info"],REJECTED:["Rejected by rules","b-bad"],REJECTED_BY_HUMAN:["Rejected by human","b-warn"],
+  HALTED:["Halted","b-bad"],ERROR:["Error","b-bad"],STALE:["Price moved, cancelled","b-warn"],EXPIRED:["Expired","b-mut"],NO_TRADE:["No trade","b-mut"]};
+const badge=s=>{const m=STAT[s]||[s,"b-mut"];return el("span",m[0],"badge "+m[1])};
+function table(heads,rows){const t=el("table",null,"tbl"),h=el("tr");heads.forEach(x=>h.append(el("th",x)));const th=el("thead");th.append(h);t.append(th);
+  const tb=el("tbody");rows.forEach(r=>tb.append(r));t.append(tb);return t}
+async function drawHist(){try{
+  const ps=(await api("/proposals")).filter(p=>p.status!=="PENDING_HUMAN").slice(0,8);const box=$("hist");
+  if(!ps.length){box.replaceChildren(el("div","No decisions yet.","empty"));return}
+  box.replaceChildren(table(["Stock","Outcome","Shares","Price","When","Asked by"],ps.map(p=>{const r=el("tr"),pl=p.payload,c0=el("td",pl.symbol);c0.style.fontWeight="700";r.append(c0);
+    const c1=el("td");c1.append(badge(p.status));r.append(c1);[pl.quantity,money(pl.price),when(p.created),p.requested_by].forEach((v,i)=>r.append(el("td",v,i<2?"num":"")));return r})))}catch(e){}}
+
+async function runNow(){
+  if(!SEL.size){toast("Pick at least one stock","bad");return}
+  BUSY=true;$("run").disabled=true;$("busy").hidden=false;$("busytxt").textContent="Agents are working on "+SEL.size+" stock(s). This can take 10–20 seconds each…";$("results").replaceChildren();
+  try{drawResults(await api("/runs","POST",{symbols:[...SEL]}))}catch(e){toast(e.message,"bad")}
+  BUSY=false;$("run").disabled=false;$("busy").hidden=true;refresh(true)}
+$("run").onclick=runNow;
+function drawResults(r){
+  const wrap=el("div",null,"scroll");wrap.append(table(["Stock","Result","AI view","Why"],r.map(x=>{const row=el("tr"),c0=el("td",x.symbol);c0.style.fontWeight="700";row.append(c0);
+    const c1=el("td");c1.append(badge(x.status));row.append(c1);const v=x.view;
+    row.append(el("td",v?v.direction+" · signal "+v.signal+" · conf "+Math.round(v.confidence*100)+"%":"—","num"));
+    let why=x.reason||"";if(x.status==="PENDING_HUMAN")why="Proposed a trade. See step 2 to approve or reject.";else if(x.status==="NO_TRADE"&&!why)why="No edge";
+    row.append(el("td",why));return row})));$("results").replaceChildren(wrap)}
+
+/* ---------- portfolio ---------- */
+async function loadPortfolio(){try{
+  const p=await api("/portfolio");
+  $("pstats").replaceChildren(statCard("Account value",money(p.equity),"Starting capital "+money(p.capital)),statCard("Cash",money(p.cash),"Available (simulated)"),
+    statCard("Invested",money(p.invested),p.positions.length+" open position(s)"),statCard("Unrealized P&L",signed(p.unrealized),"Open positions, live prices","","",p.unrealized?sgn(p.unrealized):""));
+  $("pnote").textContent=p.note||"Live prices. Stop-loss and take-profit are also checked automatically.";
+  const box=$("pos");
+  if(!p.positions.length)box.replaceChildren(el("div","No open positions. Approved trades appear here.","empty"));
+  else box.replaceChildren(table(["Stock","Shares","Bought at","Now","P&L","Stop-loss","Take-profit",""],p.positions.map(x=>{const r=el("tr"),c0=el("td",x.symbol);c0.style.fontWeight="700";r.append(c0);
+    [x.qty,money(x.entry),money(x.price)].forEach(v=>r.append(el("td",v,"num")));
+    const pc=el("td",x.pnl===null?"—":signed(x.pnl)+" ("+pct(x.pnl_pct)+")","num "+(x.pnl===null?"":sgn(x.pnl)));r.append(pc);
+    [money(x.stop),money(x.tp)].forEach(v=>r.append(el("td",v,"num")));
+    const ac=el("td");if(can.approve()){const b=el("button","Close","btn sm danger");b.onclick=()=>closePos(x);ac.append(b)}r.append(ac);return r})));
+  $("closed").replaceChildren(p.closed.length?table(["Stock","Shares","Bought at","Sold at","P&L","Closed"],p.closed.map(x=>{const r=el("tr"),c0=el("td",x.symbol);c0.style.fontWeight="700";r.append(c0);
+    [x.qty,money(x.entry),money(x.exit_price)].forEach(v=>r.append(el("td",v,"num")));r.append(el("td",signed(x.pnl),"num "+sgn(x.pnl)),el("td",when(x.closed),"time"));return r})):el("div","No closed trades yet.","empty"))
+}catch(e){$("pos").replaceChildren(el("div","Could not load portfolio: "+e.message,"empty"))}}
+async function closePos(x){const ok=await askModal("Close "+x.symbol+"?","Sell "+x.qty+" shares at the current price"+(x.pnl===null?"":" (about "+signed(x.pnl)+")")+". This is recorded in the audit trail.",false,"Close position");
+  if(ok===null)return;try{const r=await api("/positions/"+x.id+"/close","POST");toast("Closed "+r.symbol+": "+signed(r.pnl),r.pnl>=0?"ok":"")}catch(e){toast(e.message,"bad")}refresh(true)}
+
+/* ---------- audit ---------- */
+const LABEL={login:["Signed in","b-mut"],login_failed:["Failed sign-in","b-bad"],run_start:["Analysis started","b-info"],no_trade:["No trade","b-mut"],proposal:["Trade proposed","b-info"],
+  human_approved:["Approved","b-ok"],human_rejected:["Rejected by human","b-warn"],approval_denied:["Approval blocked","b-bad"],approval_blocked:["Approval blocked","b-bad"],
+  escalation:["Halted, needs a human","b-bad"],kill_switch_engaged:["Kill switch ON","b-bad"],kill_switch_released:["Kill switch released","b-ok"],position_closed:["Position closed","b-info"],
+  tool_denied:["Tool denied","b-bad"],tool_error:["Tool error","b-bad"],tool_call:["Tool call","b-mut"],tool_result:["Tool result","b-mut"],mcp_server_connected:["Data server connected","b-mut"],
+  mcp_server_skipped:["Server skipped","b-warn"],mcp_server_rejected:["Server rejected","b-bad"],proposal_expired:["Proposal expired","b-mut"],monitor_error:["Monitor error","b-bad"],
+  incident:["Incident recorded","b-warn"],incident_resolved:["Incident resolved","b-ok"],contract_recertified:["Contract re-certified","b-ok"],
+  agent_suspended:["Agent suspended","b-bad"],agent_resumed:["Agent resumed","b-ok"],data_probe:["Data check","b-info"],
+  assistant_query:["Assistant asked","b-info"],assistant_halted:["Assistant stopped","b-bad"],assistant_llm_error:["AI model error","b-warn"],system_start:["System started","b-mut"]};
+const TECH=new Set(["tool_call","tool_result","mcp_server_connected","mcp_server_skipped","system_start"]);
+function summary(e){const d=e.data||{};
+  switch(e.type){
+    case "login":return "role: "+d.role;case "login_failed":return d.why;case "run_start":return d.symbol+" (run "+d.pid+")";
+    case "no_trade":return d.symbol+": AI view was "+d.view;
+    case "proposal":return (d.reasons&&d.reasons.length?d.reasons.join("; "):d.status)+" · "+d.qty+" shares";
+    case "human_approved":case "human_rejected":return (d.note?"“"+d.note+"” · ":"")+"proposal "+d.id;
+    case "escalation":return d.symbol+": "+d.why;
+    case "position_closed":return d.symbol+" exit "+money(d.exit)+" · P/L "+signed(d.pnl)+" ("+d.reason+")";
+    case "kill_switch_engaged":case "kill_switch_released":return d.reason;
+    case "tool_denied":return d.tool+": "+d.why;case "tool_error":return d.tool+": "+d.error;
+    case "assistant_query":return "“"+d.q+"” → "+(d.tools.length?d.tools.join(", "):"no tools")+" ["+d.mode+"]";
+    case "assistant_halted":return d.why;
+    case "incident":return d.severity+" · "+d.category+" · "+d.title+(d.loss_usd?" · loss "+money(d.loss_usd):"");
+    case "incident_resolved":return "#"+d.id+": "+d.note;
+    case "contract_recertified":return d.agent+" until "+d.until+" ("+d.reason+")";
+    case "agent_suspended":case "agent_resumed":return d.agent+": "+d.reason;
+    case "data_probe":return d.symbol+": "+d.verdict+" ("+d.source+", "+d.age_days+" day(s) old, "+d.round_trip_ms+" ms)";
+    case "approval_denied":case "approval_blocked":return typeof d.why==="string"?d.why:JSON.stringify(d.why);
+    default:return JSON.stringify(d).slice(0,110)}}
+async function drawAudit(){try{
+  const all=$("allaud").checked;let a=await api("/audit?limit="+(all?120:300));a.reverse();if(!all)a=a.filter(e=>!TECH.has(e.type));a=a.slice(0,30);
+  const t=table(["Time","Event","By","What happened"],[]);const tb=t.querySelector("tbody");
+  a.forEach(e=>{const m=LABEL[e.type]||[e.type,"b-mut"],r=el("tr",null,"audit-row");r.title="Click for full details";
+    r.append(el("td",when(e.ts),"time"));const c=el("td");c.append(el("span",m[0],"badge "+m[1]));r.append(c,el("td",e.actor),el("td",summary(e)));
+    const dr=el("tr");dr.hidden=true;const dc=el("td");dc.colSpan=4;dc.append(el("pre","#"+e.seq+"  hash "+e.hash.slice(0,16)+"…\n"+JSON.stringify(e.data,null,2)));dr.append(dc);
+    r.onclick=()=>{dr.hidden=!dr.hidden};tb.append(r,dr)});$("audit").replaceChildren(t)}catch(e){}}
+$("allaud").onchange=drawAudit;
+$("vf").onclick=async()=>{try{const v=await api("/audit/verify");toast(v.ok?"Audit chain verified: no entry has been altered.":"TAMPERING detected at entry #"+v.first_bad_seq,v.ok?"ok":"bad")}catch(e){toast(e.message,"bad")}};
+
+
+/* ---------- agents (contracts) ---------- */
+const nice=id=>id.replace(/_agent$/,"").split("_").map(w=>w[0].toUpperCase()+w.slice(1)).join(" ")+" agent";
+const dstr=iso=>new Date(iso+"T00:00:00").toLocaleDateString([],{day:"numeric",month:"short",year:"numeric"});
+const AST={ACTIVE:["Active","b-ok"],EXPIRING_SOON:["Expiring soon","b-warn"],EXPIRED:["Expired: blocked","b-bad"],SUSPENDED:["Suspended: blocked","b-bad"]};
+const AUTH={none:"Cannot touch money. Read-only or advisory.",propose:"Proposes trades only. Cannot place orders.",execute_after_approval:"Places paper orders only after a human approves."};
+function kvcell(k,v,s){const q=el("div",null,"cell");q.append(el("div",k,"k"),el("div",v,"v"));if(s)q.append(el("div",s,"s"));return q}
+function tags(list,cls,none){const t=el("div",null,"tags");if(!list.length)t.append(el("span",none,"badge b-mut"));list.forEach(x=>t.append(el("span",x,"badge "+cls)));return t}
+function section(label,node){const d=el("div");d.append(el("div",label,"lbl"),node);return d}
+async function loadAgents(){const box=$("ag");if(!box.children.length)box.replaceChildren(el("div","Loading contracts…","empty"));
+  try{const r=await api("/contracts");const w=r.activity_window;
+    $("agwin").textContent=w.entries?"Activity counts cover the last "+w.entries+" audit entries (since "+when(w.since)+").":"No activity recorded yet.";
+    box.replaceChildren(...r.agents.map(agentCard))}catch(e){box.replaceChildren(el("div","Could not load contracts: "+e.message,"empty"))}}
+function agentCard(a){const c=el("div",null,"agc "+a.status),st=AST[a.status]||[a.status,"b-mut"],lc=a.lifecycle;
+  const t=el("div",null,"t");t.append(el("span",nice(a.agent_id),"nm"),el("span",st[0],"badge "+st[1]),el("span","v"+a.version,"badge b-mut"));c.append(t,el("div",a.purpose,"pu"));
+  const dl=lc.days_left,cls=dl<0?"bad":dl<=30?"warn":"",bar=el("div",null,"bar "+cls),fill=el("i");fill.style.width=Math.max(0,Math.min(100,dl/365*100))+"%";bar.append(fill);
+  const life=el("div",null,"cell");life.append(el("div","Approval ends","k"),el("div",dstr(lc.certified_until),"v"),
+    el("div",dl<0?"Expired "+(-dl)+" day(s) ago":dl+" day(s) left","s "+(dl<0?"neg":"")),bar);
+  if(a.recertified)life.append(el("div","Re-certified by "+a.recertified.by+": "+a.recertified.reason,"s"));
+  const kv=el("div",null,"kv");kv.append(life,kvcell("Owner",a.owner,"escalates to "+a.escalation),kvcell("Issued",dstr(lc.issued_on),"contract v"+a.version),
+    kvcell("One session lasts",a.ttl_seconds+" s","then it must start again"),kvcell("Tool-call budget",String(a.max_tool_calls),"per session"),kvcell("Cost budget","$"+a.max_cost_usd.toFixed(2),"per session"));c.append(kv);
+  c.append(section("Money authority",el("div",AUTH[a.authority]+(a.loss_cap_usd?" Stressed loss per trade is capped at "+money(a.loss_cap_usd)+".":""),"note")));
+  const q=[];if(a.max_hallucination_risk<1)q.push("Unverified-claim risk at most "+Math.round(a.max_hallucination_risk*100)+"%");if(a.min_confidence>0)q.push("Confidence at least "+Math.round(a.min_confidence*100)+"%");
+  c.append(section("Output quality gates",tags(q,"b-info","No numeric gate set")));
+  c.append(section("Tools it may use",tags(a.allowed_tools,"b-mut","None: pure calculation")),section("Data it may read",tags(a.data_scope,"b-mut","None")));
+  c.append(section("Known ways it can fail",tags(a.known_failure_modes,"b-warn","None listed")));
+  c.append(section("If it breaks the contract",el("div","Halt and escalate to "+a.escalation+". A human decides what happens next.","note")));
+  const ac=a.activity;c.append(section("Recent activity",el("div",ac.tool_calls+" tool calls · "+ac.denied+" denied · "+ac.errors+" errors · "+a.open_incidents+" open incident(s)","note")));
+  if(can.kill()){const row=el("div",null,"act"),rc=el("button","Re-certify","btn sm"),sp=el("button",a.suspended?"Resume agent":"Suspend agent","btn sm"+(a.suspended?"":" danger"));
+    rc.onclick=()=>recert(a);sp.onclick=()=>suspend(a);row.append(rc,sp);c.append(row)}
+  return c}
+async function recert(a){const d0=new Date(),mx=new Date(Date.now()+365*864e5),iso=d=>d.toISOString().slice(0,10);
+  const reason=await askModal("Re-certify "+nice(a.agent_id)+"?","Confirm the agent was reviewed and extend its approval. The new date can be at most one year away. This is recorded in the audit log.",true,"Re-certify",{min:iso(new Date(d0.getTime()+864e5)),max:iso(mx),value:iso(mx)});
+  if(reason===null)return;try{await api("/contracts/"+a.agent_id+"/recertify","POST",{until:MDATE,reason});toast("Re-certified until "+dstr(MDATE),"ok")}catch(e){toast(e.message,"bad")}refresh(true)}
+async function suspend(a){const on=!a.suspended;
+  const reason=await askModal((on?"Suspend ":"Resume ")+nice(a.agent_id)+"?",on?"Every tool call by this agent is blocked until it is resumed. If it supplies prices, stop-loss monitoring pauses too.":"The agent may work again.",true,on?"Suspend":"Resume");
+  if(reason===null)return;try{await api("/contracts/"+a.agent_id+"/suspend","POST",{suspended:on,reason});toast(on?"Agent suspended":"Agent resumed",on?"bad":"ok")}catch(e){toast(e.message,"bad")}refresh(true)}
+
+/* ---------- safety & liability ---------- */
+let G={matrix:[],severities:{}};
+const SEVB={SEV1:"b-bad",SEV2:"b-warn",SEV3:"b-info",SEV4:"b-mut"};
+async function loadSafety(){try{
+  const [g,inc]=await Promise.all([api("/governance"),api("/incidents"+($("incall").checked?"":"?status=OPEN"))]);G=g;
+  $("envmode").textContent="Paper trading: simulated money. These limits show how a live deployment would be bounded.";
+  const e=g.envelope,t=g.totals;
+  $("env").replaceChildren(kvcell("One trade, worst case",money(e.per_trade_stressed_max),"even if the price gaps past the stop"),kvcell("One day, hard limit",money(e.daily_loss_limit),"circuit breaker trips the kill switch"),
+    kvcell("Loss budget left today",money(t.daily_budget_remaining),"after realized losses and open risk"),kvcell("If every stop failed",money(e.max_total_exposure),pct(e.max_total_exposure_pct).replace("+","")+" of capital: the true ceiling"),
+    kvcell("Losses recorded",money(t.recorded_loss),t.incidents+" incident(s), "+t.open+" open"));
+  $("envplain").textContent=e.plain;
+  $("matrix").replaceChildren(table(["What goes wrong","Responsible","Accountable","Who bears the loss","First response"],g.matrix.map(m=>{const r=el("tr"),c0=el("td");c0.append(el("b",m.label),el("div",m.example,"note"));
+    r.append(c0,el("td",m.responsible),el("td",m.accountable),el("td",m.loss_bearer),el("td",m.first_response));return r})));
+  drawInc(inc);
+  const ic=$("ic");if(!ic.children.length){g.matrix.forEach(m=>{const o=el("option",m.label);o.value=m.code;ic.append(o)});
+    Object.entries(g.severities).forEach(([k,v])=>{const o=el("option",k+" · "+v.label);o.value=k;$("is").append(o)});$("is").value="SEV3"}
+  $("attr").replaceChildren(g.attribution.length?table(["Party","Incidents","Open","Loss recorded"],g.attribution.map(a=>{const r=el("tr");r.append(el("td",a.responsible),el("td",a.incidents,"num"),el("td",a.open,"num"),el("td",money(a.loss_usd),"num"));return r})):el("div","Nothing recorded yet.","empty"));
+  $("sev").replaceChildren(table(["Level","Meaning","Respond within"],Object.entries(g.severities).map(([k,v])=>{const r=el("tr"),c0=el("td");c0.append(el("span",k+" "+v.label,"badge "+SEVB[k]));r.append(c0,el("td",v.meaning),el("td",v.respond_within));return r})));
+  $("rules").replaceChildren(...g.rules.map(x=>{const d=el("div");d.append(el("b",x.name),document.createTextNode(x.text));return d}));
+  $("std").replaceChildren(...g.standards.map(x=>{const d=el("div");d.append(el("b",x.name),document.createTextNode(x.how));return d}));
+}catch(e){$("env").replaceChildren(el("div","Could not load: "+e.message,"empty"))}}
+function drawInc(list){const lab=Object.fromEntries(G.matrix.map(m=>[m.code,m.label]));
+  if(!list.length){$("inc").replaceChildren(el("div",$("incall").checked?"No incidents recorded.":"No open incidents.","empty"));return}
+  $("inc").replaceChildren(table(["#","When","Level","Type","Agent","What happened","Loss","Status",""],list.map(i=>{const r=el("tr");r.append(el("td",i.id,"num"),el("td",when(i.ts),"time"));
+    const c=el("td");c.append(el("span",i.severity,"badge "+(SEVB[i.severity]||"b-mut")));r.append(c,el("td",lab[i.category]||i.category),el("td",i.agent));
+    const w=el("td");w.append(el("b",i.title));if(i.detail)w.append(el("div",i.detail,"note"));if(i.resolution)w.append(el("div","Resolved by "+i.resolved_by+": "+i.resolution,"note"));r.append(w,el("td",i.loss_usd?money(i.loss_usd):"—","num"));
+    const s=el("td");s.append(el("span",i.status==="OPEN"?"Open":"Resolved","badge "+(i.status==="OPEN"?"b-warn":"b-ok")));r.append(s);
+    const a=el("td");if(i.status==="OPEN"&&can.approve()){const b=el("button","Resolve","btn sm");b.onclick=()=>resolveInc(i);a.append(b)}r.append(a);return r})))}
+async function resolveInc(i){const note=await askModal("Resolve incident #"+i.id+"?","Say what was done or why no action is needed. It is saved in the audit log.",true,"Mark resolved");
+  if(note===null)return;try{await api("/incidents/"+i.id+"/resolve","POST",{note});toast("Incident resolved","ok")}catch(e){toast(e.message,"bad")}refresh(true)}
+$("incall").onchange=loadSafety;
+$("ir").onclick=async()=>{const title=$("it").value.trim();if(title.length<3){toast("Give the incident a short title","bad");return}
+  try{await api("/incidents","POST",{category:$("ic").value,severity:$("is").value,title,detail:$("id").value.trim(),loss_usd:Number($("il").value||0)});
+    $("it").value=$("id").value="";$("il").value="0";toast("Incident recorded","ok");refresh(true)}catch(e){toast(e.message,"bad")}};
+
+/* ---------- data health ---------- */
+const SRVB={OK:["Connected","b-ok"],DEGRADED:["Degraded: a tool is missing","b-warn"],TOOL_DRIFT:["Unexpected tool: do not trust","b-bad"],DOWN:["Down","b-bad"],NOT_CONNECTED:["Not connected","b-bad"],BLOCKED_UNTRUSTED:["Blocked (not reviewed)","b-warn"]};
+const VERD={FRESH:["Fresh and consistent","b-ok","The latest bar is recent and the quote agrees with the price history."],SYNTHETIC:["Simulated data","b-warn","Demo mode: these prices are generated, not real. Governance only allows this because demo mode is on."],
+  STALE:["Stale","b-bad","The latest price bar is too old. Agents will refuse to trade on it."],MISMATCH:["Sources disagree","b-bad","The quote and the price history differ by more than 10%."],FAILED:["Check failed","b-bad","The data server did not return a usable answer."]};
+async function loadHealth(){try{const h=await api("/health");
+  $("hnote").textContent="Provider: "+h.provider+(h.demo?" (demo)":"")+(h.kill_switch?" · kill switch is ON, so tool calls are blocked":"");
+  $("srv").replaceChildren(table(["Server","Status","Response","Tools it exposes","Tools approved (pinned)"],h.servers.map(s=>{const r=el("tr");r.append(el("td",s.server));const c=el("td"),m=SRVB[s.status]||[s.status,"b-mut"];c.append(el("span",m[0],"badge "+m[1]));if(s.error)c.append(el("div",s.error,"note"));if(s.unpinned&&s.unpinned.length)c.append(el("div","Unapproved: "+s.unpinned.join(", "),"note neg"));
+    r.append(c,el("td",s.ping_ms!==undefined?s.ping_ms+" ms":"—","num"),el("td",s.exposed_tools.join(", ")||"—"),el("td",s.pinned_tools.join(", ")));return r})));
+  $("rel").replaceChildren(h.tool_reliability.length?table(["Tool","Succeeded","Failed","Average time"],h.tool_reliability.map(t=>{const r=el("tr");r.append(el("td",t.tool),el("td",t.ok,"num"),el("td",t.errors,"num "+(t.errors?"neg":"")),el("td",t.avg_ms===null?"—":t.avg_ms+" ms","num"));return r})):el("div","No tool calls recorded yet. Run a live data check or an analysis.","empty"))
+}catch(e){$("srv").replaceChildren(el("div","Could not load: "+e.message,"empty"))}}
+$("probe").onclick=async()=>{$("probe").disabled=true;$("pbusy").hidden=false;
+  try{const p=await api("/health/probe","POST"),v=VERD[p.verdict]||[p.verdict,"b-mut",""],box=el("div",null,"verdict"),b=el("span",v[0],"badge vb "+v[1]);const d=el("div");d.append(el("div",v[2],"note"));box.append(b,d);
+    const g=el("div",null,"grid");if(p.price!==undefined){g.append(kvcell("Symbol",p.symbol),kvcell("Latest price",money(p.price),"quote dated "+p.quote_as_of),kvcell("Last price bar",p.last_bar,p.age_days+" day(s) old"),
+      kvcell("Quote vs history",p.quote_vs_history_pct+"%","difference"),kvcell("Source",p.source),kvcell("Round trip",p.round_trip_ms+" ms","through the gateway"))}
+    else d.append(el("div",p.error,"note neg"));
+    const w=el("div");w.append(box,g);if(p.note)w.append(el("div",p.note,"note"));$("probeout").replaceChildren(w)}catch(e){toast(e.message,"bad")}
+  $("probe").disabled=false;$("pbusy").hidden=true;refresh(true)};
+
+/* ---------- modal + kill switch ---------- */
+let modalDone=null;
+let MDATE="";
+function askModal(title,text,needReason,confirm,dateOpt){return new Promise(res=>{modalDone=res;MDATE="";$("kmt").textContent=title;$("kmp").textContent=text;$("kr").hidden=!needReason;$("kr").value="";
+  const kd=$("kd");kd.hidden=!dateOpt;if(dateOpt){kd.min=dateOpt.min;kd.max=dateOpt.max;kd.value=dateOpt.value}
+  $("ky").textContent=confirm;$("km").classList.add("show");(dateOpt?kd:needReason?$("kr"):$("ky")).focus()})}
+function closeModal(v){$("km").classList.remove("show");if(modalDone){const f=modalDone;modalDone=null;f(v)}}
+$("kc").onclick=()=>closeModal(null);
+$("ky").onclick=()=>{if(!$("kd").hidden&&!$("kd").value){$("kd").focus();return}if(!$("kr").hidden&&$("kr").value.trim().length<3){$("kr").focus();return}MDATE=$("kd").value;closeModal($("kr").hidden?"":$("kr").value.trim())};
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal(null)});
+$("ks").onclick=async()=>{const eng=$("ks").dataset.engaged==="1";
+  const reason=await askModal(eng?"Release the kill switch?":"Engage the kill switch?",eng?"Agents will be allowed to work again.":"This immediately blocks every agent tool call. Use it in an emergency.",true,eng?"Release":"Engage kill switch");
+  if(!reason)return;try{await api("/kill-switch","POST",{engaged:!eng,reason});toast(eng?"Kill switch released":"Kill switch engaged",eng?"ok":"bad")}catch(e){toast(e.message,"bad")}refresh(true)};
+</script>
+</body>
+</html>
